@@ -6,6 +6,7 @@ import (
 
 
 type CliRepository interface{
-	Create(modals.Task)  
-	List()  
+	Create(modals.Task) error
+	List() error 
+	Delete(string) error
 }

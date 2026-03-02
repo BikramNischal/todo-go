@@ -11,21 +11,23 @@ func CreateTaskFile(name string) {
 		panic(err)
 	}
 	defer file.Close()
+	fmt.Println("new file created : ", name)
 }
 
-func ReadFile(name string) []byte{
+func ReadFile(name string) ([]byte, error) {
 	fileBytes, err := os.ReadFile(name)
 	if err != nil {
-		fmt.Printf("failed to read file %q: %v\n", name, err)
-		os.Exit(1)
+		newError := fmt.Errorf("failed to read file: %s", name)
+		return nil, newError
 	}
-	return  fileBytes
+	return fileBytes, nil
 }
 
-func WriteFile(name string, encodedData []byte){
+func WriteFile(name string, encodedData []byte) error {
 	err := os.WriteFile(name, encodedData, 0644)
 	if err != nil {
-		fmt.Printf("failed to write to file %q: %v\n", name, err)
-		os.Exit(1)
+		newError := fmt.Errorf("failed to write to file: %s", name)
+		return newError
 	}
+	return nil
 }

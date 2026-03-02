@@ -5,15 +5,12 @@ import (
 	"fmt"
 	"os"
 	"regexp"
-	"slices"
 	"strconv"
-	"task_manager/internal/filehandler"
-	"time"
 	"task_manager/internal/modals"
+	"time"
 )
 
-
-func ParseDeadline(deadline string) time.Time {
+func ParseDeadline(deadline string) (time.Time, error) {
 	deadlineRegx := regexp.MustCompile(`^[1-9]\d*[mhd]$`)
 	valid := deadlineRegx.MatchString(deadline)
 
@@ -27,67 +24,61 @@ func ParseDeadline(deadline string) time.Time {
 	num, err := strconv.Atoi(timeFrame)
 
 	if err != nil {
-		fmt.Printf("invalid deadline: %v\n", err)
+		return time.Time{}, fmt.Errorf("invalid deadline: %v", err)
 	}
 
 	if num <= 0 {
-		fmt.Printf("invalid deadline: %q\n", deadline)
+		return time.Time{}, fmt.Errorf("invalid deadline: %q", deadline)
 	}
 
 	switch duration {
 	case 'm':
-		return time.Now().Add(time.Duration(num) * time.Minute)
+		return time.Now().Add(time.Duration(num) * time.Minute), nil
 	case 'h':
-		return time.Now().Add(time.Duration(num) * time.Hour)
+		return time.Now().Add(time.Duration(num) * time.Hour), nil
 	default:
-		return time.Now().Add(time.Duration(num*24) * time.Hour)
+		return time.Now().Add(time.Duration(num*24) * time.Hour), nil
 	}
 }
 
-func CreateNewTask(title string, deadline string) modals.Task {
+func CreateNewTask(title string, deadline string) (*modals.Task, error) {
 	if title == "" || deadline == "" {
 		fmt.Println("Error: -title and -deadline are required when creating a new task.")
 		os.Exit(1)
+	}
+
+	parsedDeadline, err := ParseDeadline(deadline)
+	if err != nil {
+		return nil, err
 	}
 
 	task := &modals.Task{
 		ID:        fmt.Sprintf("%d", time.Now().UnixMicro()),
 		Title:     title,
 		CreatedAt: time.Now(),
-		Deadline:  ParseDeadline(deadline),
+		Deadline:  parsedDeadline,
 		Status:    modals.Pending,
 	}
-	return *task
+	return task, nil
 }
 
-func DecodeFileData(data []byte) []modals.Task {
+func DecodeFileData(data []byte) ([]modals.Task, error) {
 	var tasks []modals.Task
 	if len(data) == 0 {
-		return tasks
+		return tasks, nil
 	}
 
 	err := json.Unmarshal(data, &tasks)
 	if err != nil {
-		fmt.Printf("failed to parse file: %v\n", err)
-		os.Exit(1)
+		return nil, fmt.Errorf("failed to parse file: %v\n", err)
 	}
-	return tasks
+	return tasks, nil
 }
 
-func EncodeTaskData(tasks []modals.Task) []byte {
+func EncodeTaskData(tasks []modals.Task) ([]byte, error) {
 	encodedData, err := json.MarshalIndent(tasks, "", " ")
 	if err != nil {
-		fmt.Printf("failed to endcode data: %v", err)
-		os.Exit(1)
+		return nil, fmt.Errorf("failed to endcode data: %v", err)
 	}
-	return encodedData
-}
-
-func DeleteTask(file, id string) {
-	tasks := DecodeFileData(filehandler.ReadFile(file))
-	tasks = slices.DeleteFunc(tasks, func(t modals.Task) bool {
-		return t.ID == id
-	})
-	filehandler.WriteFile(file, EncodeTaskData(tasks))
-	fmt.Printf("deleted task: %s\n", id)
+	return encodedData, nil
 }

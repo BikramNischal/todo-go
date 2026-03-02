@@ -1,12 +1,9 @@
 package services
 
 import (
+	"log"
 	"task_manager/internal/repository"
-	"task_manager/internal/modals"
 	"task_manager/internal/task"
-	"fmt"
-	"time"	
-	"os"
 )
 
 type CliService struct {
@@ -19,23 +16,36 @@ func NewCliService(repo repository.CliRepository) *CliService {
 	}
 }
 
-
-func (s *CliService) AddTask(title, deadline string){	
+func (s *CliService) AddTask(title, deadline string) {
 	if title == "" || deadline == "" {
-		fmt.Println("Error: -title and -deadline are required when creating a new task.")
-		os.Exit(1)
+		log.Fatalln("Error: -title and -deadline are required when creating a new task.")
 	}
 
-	newTask := &modals.Task{
-		ID:        fmt.Sprintf("%d", time.Now().UnixMicro()),
-		Title:     title,
-		CreatedAt: time.Now(),
-		Deadline:  task.ParseDeadline(deadline),
-		Status:    modals.Pending,
+	newTask, err := task.CreateNewTask(title, deadline)
+	if err != nil {
+		log.Fatalf("failed to create new task: %v", err)
 	}
-	s.repo.Create(*newTask)
+
+	err = s.repo.Create(*newTask)
+	if err != nil {
+		log.Fatalf("failed to create new task: %v", err)
+	}
 }
 
-func (s *CliService) ListTask(){
-	s.repo.List()
+func (s *CliService) ListTask() {
+	err := s.repo.List()
+
+	if err != nil {
+		log.Fatalf("failed to list task: %v\n", err)
+	}
+
+}
+
+func (s *CliService) DeleteTaks(id string) {
+	err := s.repo.Delete(id)
+
+	if err != nil {
+		log.Fatalf("failed to delete task: %s\n%v\n",id, err)
+	}
+	
 }
